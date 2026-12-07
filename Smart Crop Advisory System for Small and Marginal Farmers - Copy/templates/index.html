@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-i18n="app_title">🌱 Smart Crop Advisory & Kisan Sathi AI System</title>
+    <meta name="description" content="AI-powered web platform for small and marginal farmers providing crop planning, disease detection, mandi market trends, and multilingual voice assistant.">
+
+    <!-- Bootstrap 5 CSS & FontAwesome -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Tailwind Play CDN for utility classes -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+    <!-- Top Navigation Bar -->
+    <nav class="navbar navbar-expand-lg navbar-custom sticky-top py-2">
+        <div class="container-fluid px-4">
+            <a class="navbar-brand d-flex align-items-center gap-2" href="#" onclick="switchTab('#tab-chatbot')">
+                <span class="brand-badge fs-5"><i class="fas fa-leaf me-1"></i> KrishiSuvidha AI</span>
+                <span class="d-none d-md-inline text-secondary small fw-medium">Smart Advisory for Farmers</span>
+            </a>
+
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <!-- Location Auto-Detect Button -->
+                <button class="btn btn-emerald rounded-pill px-3 py-1.5 fw-bold text-xs d-flex align-items-center gap-1.5 shadow-sm detect-location-btn" onclick="detectUserLocation()">
+                    <i class="fas fa-location-crosshairs text-amber-300"></i>
+                    <span class="d-none d-sm-inline">📍 Auto Detect Location</span>
+                </button>
+
+                <!-- Multi-Farmer Profile Switcher Dropdown -->
+                <div class="dropdown">
+                    <button class="btn btn-outline-emerald dropdown-toggle rounded-pill px-3 py-1.5 fw-semibold d-flex align-items-center gap-2 shadow-sm" type="button" data-bs-toggle="dropdown" id="active-farmer-btn">
+                        <i class="fas fa-user-circle text-emerald-600 fs-5"></i>
+                        <div class="text-start">
+                            <small class="d-block text-xs fw-bold" id="profile-name-badge">Ramesh Reddy</small>
+                            <small class="text-xs text-secondary d-none d-md-block" id="profile-location-badge">Guntur, AP (3.5 Acres)</small>
+                        </div>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow-lg rounded-3 border-emerald-200" id="farmer-profiles-menu" style="min-width: 260px;">
+                        <!-- Dynamic Farmer Profiles list injected by main.js -->
+                    </ul>
+                </div>
+
+                <!-- Language Switcher Dropdown -->
+                <div class="dropdown">
+                    <button class="btn btn-outline-success dropdown-toggle rounded-pill px-3 py-1.5 fw-semibold border-emerald-500 text-emerald-700 dark:text-emerald-300" type="button" data-bs-toggle="dropdown">
+                        <i class="fas fa-globe me-1"></i> <span id="current-lang-label">English</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow-lg rounded-3 border-emerald-200">
+                        <li><a class="dropdown-menu-item dropdown-item lang-opt active px-3 py-2 fw-medium" href="#" data-lang="en">🇬🇧 English</a></li>
+                        <li><a class="dropdown-menu-item dropdown-item lang-opt px-3 py-2 fw-medium" href="#" data-lang="te">🇮🇳 తెలుగు (Telugu)</a></li>
+                        <li><a class="dropdown-menu-item dropdown-item lang-opt px-3 py-2 fw-medium" href="#" data-lang="ta">🇮🇳 தமிழ் (Tamil)</a></li>
+                        <li><a class="dropdown-menu-item dropdown-item lang-opt px-3 py-2 fw-medium" href="#" data-lang="hi">🇮🇳 हिंदी (Hindi)</a></li>
+                        <li><a class="dropdown-menu-item dropdown-item lang-opt px-3 py-2 fw-medium" href="#" data-lang="ka">🇮🇳 ಕನ್ನಡ (Kannada)</a></li>
+                    </ul>
+                </div>
+
+                <!-- User Sign In / Register / Profile Container -->
+                <div id="auth-nav-container" class="d-flex align-items-center gap-2">
+                    <button class="btn btn-outline-emerald rounded-pill px-3 py-1.5 fw-bold text-xs shadow-sm d-flex align-items-center gap-1.5" onclick="openAuthModal('login')" id="nav-login-btn">
+                        <i class="fas fa-sign-in-alt"></i>
+                        <span>Sign In</span>
+                    </button>
+                    <button class="btn btn-emerald rounded-pill px-3 py-1.5 fw-bold text-xs shadow-sm d-flex align-items-center gap-1.5" onclick="openAuthModal('register')" id="nav-register-btn">
+                        <i class="fas fa-user-plus"></i>
+                        <span>Create Account</span>
+                    </button>
+
+                    <div class="dropdown d-none" id="user-profile-widget">
+                        <button class="btn btn-emerald dropdown-toggle rounded-pill px-3 py-1.5 fw-semibold d-flex align-items-center gap-2 shadow-sm" type="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-user-check"></i>
+                            <span id="user-display-name">Farmer User</span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-lg rounded-3 border-emerald-200">
+                            <li class="px-3 py-2 border-bottom bg-emerald-50 dark:bg-slate-800">
+                                <small class="d-block text-secondary text-xs">Logged in Account:</small>
+                                <strong id="user-display-id" class="text-emerald-700 dark:text-emerald-300 text-sm">user@farm.com</strong>
+                            </li>
+                            <li><a class="dropdown-item py-2" href="#" onclick="showAccountCredentials()"><i class="fas fa-id-card text-emerald-600 me-2"></i> Account Credentials</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item text-danger py-2" href="#" onclick="logoutUser()"><i class="fas fa-sign-out-alt me-2"></i> Log Out</a></li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Dark/Light Theme Toggle Button -->
+                <button id="theme-toggle-btn" class="btn btn-light rounded-circle p-2 shadow-sm border" title="Toggle Dark Mode">
+                    <i class="fas fa-moon text-slate-600"></i>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <main class="container-fluid px-4 py-4">
+
+        <!-- Hero Section Header -->
+        <div class="hero-gradient mb-4">
+            <div class="row align-items-center">
+                <div class="col-lg-7 mb-3 mb-lg-0">
+                    <div class="d-flex align-items-center gap-2 mb-2 flex-wrap">
+                        <span class="badge bg-emerald-950/80 text-emerald-300 border border-emerald-500/30 px-3 py-1.5 rounded-pill fw-bold text-xs">
+                            <span class="spinner-grow spinner-grow-sm me-1 text-emerald-400" style="width: 7px; height: 7px;"></span> Live Kisan Sathi AI & Advisory System
+                        </span>
+                        <span class="badge bg-amber-500/20 text-amber-200 border border-amber-400/30 px-2.5 py-1 rounded-pill text-xs">
+                            <i class="fas fa-certificate me-1 text-amber-300"></i> Empowering Small & Marginal Farmers
+                        </span>
+                    </div>
+                    <h1 class="fw-extrabold display-6 mb-2 text-white" data-i18n="app_title">🌱 Smart Crop Advisory & Kisan Sathi AI</h1>
+                    <p class="fs-6 text-emerald-100/90 mb-3" data-i18n="subtitle">
+                        Multilingual Voice AI Assistant in <strong>తెలుగు (Telugu)</strong>, <strong>தமிழ் (Tamil)</strong>, <strong>हिंदी</strong> & <strong>English</strong>. Real-time soil planning, plant disease vision scanner, mandi prices & 7-day weather forecasts.
+                    </p>
+                    <div class="d-flex gap-2 flex-wrap">
+                        <button class="btn btn-emerald btn-sm rounded-pill px-3 shadow-sm text-xs d-flex align-items-center gap-1.5" onclick="switchTab('#tab-crop-planner')">
+                            <i class="fas fa-seedling text-amber-300"></i> Soil Crop Plan
+                        </button>
+                        <button class="btn bg-white/15 hover:bg-white/25 text-white border border-white/30 btn-sm rounded-pill px-3 shadow-sm text-xs d-flex align-items-center gap-1.5" onclick="switchTab('#tab-disease')">
+                            <i class="fas fa-microscope text-emerald-300"></i> Disease Scanner
+                        </button>
+                        <button class="btn bg-white/15 hover:bg-white/25 text-white border border-white/30 btn-sm rounded-pill px-3 shadow-sm text-xs d-flex align-items-center gap-1.5" onclick="switchTab('#tab-chatbot')">
+                            <i class="fas fa-comments text-blue-300"></i> Ask Kisan Bot
+                        </button>
+                    </div>
+                </div>
+                <div class="col-lg-5">
+                    <div class="row g-2">
+                        <div class="col-4">
+                            <div class="stat-pill text-center cursor-pointer h-100 d-flex flex-column justify-content-center" onclick="switchTab('#tab-chatbot')">
+                                <small class="text-xs d-block text-emerald-200 opacity-90" data-i18n="nav_ai_chat">AI Voice Bot</small>
+                                <span class="fw-bold text-amber-300 fs-6">24/7 Voice AI</span>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="stat-pill text-center cursor-pointer h-100 d-flex flex-column justify-content-center" onclick="switchTab('#tab-crop-planner')">
+                                <small class="text-xs d-block text-emerald-200 opacity-90" data-i18n="soil_status">Soil Health</small>
+                                <span class="fw-bold text-emerald-100 fs-6" data-i18n="soil_good">NPK Balanced</span>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="stat-pill text-center cursor-pointer h-100 d-flex flex-column justify-content-center" onclick="switchTab('#tab-market')">
+                                <small class="text-xs d-block text-emerald-200 opacity-90" data-i18n="mandi_sentiment">Mandi Price</small>
+                                <span class="fw-bold text-emerald-200 fs-6">Live Mandi ↑</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <ul class="nav nav-pills nav-pills-custom mb-4 overflow-x-auto flex-nowrap" id="mainTab" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="tab-crop-planner-btn" data-bs-toggle="pill" data-bs-target="#tab-crop-planner" type="button" role="tab" data-i18n="nav_crop_plan">🌾 Crop Planning</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-disease-btn" data-bs-toggle="pill" data-bs-target="#tab-disease" type="button" role="tab" data-i18n="nav_disease">🔍 Disease Scanner</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-market-btn" data-bs-toggle="pill" data-bs-target="#tab-market" type="button" role="tab" data-i18n="nav_market">📈 Market Trends</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-rotation-btn" data-bs-toggle="pill" data-bs-target="#tab-rotation" type="button" role="tab">🔄 3-Year Rotation Planner</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-weather-btn" data-bs-toggle="pill" data-bs-target="#tab-weather" type="button" role="tab" data-i18n="nav_weather">🌤️ Weather & Irrigation</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-schemes-btn" data-bs-toggle="pill" data-bs-target="#tab-schemes" type="button" role="tab" data-i18n="nav_schemes">🏛️ Govt Subsidies</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-chatbot-btn" data-bs-toggle="pill" data-bs-target="#tab-chatbot" type="button" role="tab" data-i18n="nav_ai_chat">🤖 Kisan Bot AI</button>
+            </li>
+        </ul>
+
+        <!-- Tab Content Containers -->
+        <div class="tab-content" id="mainTabContent">
+
+            <!-- 🌾 TAB 1: CROP PLANNING & SOIL ADVISOR -->
+            <div class="tab-pane fade show active" id="tab-crop-planner" role="tabpanel">
+                <div class="row">
+                    <!-- Soil Inputs Form Card -->
+                    <div class="col-lg-4 mb-4">
+                        <div class="glass-card p-4">
+                            <h3 class="fw-bold fs-5 text-emerald-700 dark:text-emerald-400 mb-2" data-i18n="crop_plan_title">Data-Driven Crop Planning</h3>
+                            <p class="small text-secondary mb-3" data-i18n="crop_plan_desc">Enter soil values & location to get AI-ranked crop recommendations and profit estimations.</p>
+
+                            <form id="crop-planner-form">
+                                <div class="row g-2 mb-3">
+                                    <div class="col-4">
+                                        <label class="form-label small fw-bold" data-i18n="nitrogen_label">N (Nitrogen)</label>
+                                        <input type="number" id="soil-n" class="form-control form-control-custom" value="90" min="0" max="300" required>
+                                    </div>
+                                    <div class="col-4">
+                                        <label class="form-label small fw-bold" data-i18n="phosphorus_label">P (Phosphorus)</label>
+                                        <input type="number" id="soil-p" class="form-control form-control-custom" value="45" min="0" max="200" required>
+                                    </div>
+                                    <div class="col-4">
+                                        <label class="form-label small fw-bold" data-i18n="potassium_label">K (Potash)</label>
+                                        <input type="number" id="soil-k" class="form-control form-control-custom" value="45" min="0" max="200" required>
+                                    </div>
+                                </div>
+
+                                <div class="row g-2 mb-3">
+                                    <div class="col-6">
+                                        <label class="form-label small fw-bold" data-i18n="ph_label">Soil pH</label>
+                                        <input type="number" step="0.1" id="soil-ph" class="form-control form-control-custom" value="6.5" min="3.0" max="10.0" required>
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label small fw-bold" data-i18n="land_area_label">Land Area (Acres)</label>
+                                        <input type="number" step="0.5" id="land-area" class="form-control form-control-custom" value="3.5" min="0.5" max="50" required>
+                                    </div>
+                                </div>
+
+                                <div class="row g-2 mb-3">
+                                    <div class="col-6">
+                                        <label class="form-label small fw-bold" data-i18n="soil_type_label">Soil Type</label>
+                                        <select id="soil-type" class="form-select form-select-custom">
+                                            <option value="Alluvial" selected>Alluvial Soil</option>
+                                            <option value="Black">Black Soil (Regur)</option>
+                                            <option value="Red">Red & Yellow Soil</option>
+                                            <option value="Clay">Clay Soil</option>
+                                            <option value="Sandy">Sandy Loam</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label small fw-bold" data-i18n="season_label">Sowing Season</label>
+                                        <select id="sowing-season" class="form-select form-select-custom">
+                                            <option value="Kharif" selected>Kharif (Monsoon)</option>
+                                            <option value="Rabi">Rabi (Winter)</option>
+                                            <option value="Zaid">Zaid (Summer)</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="row g-2 mb-3">
+                                    <div class="col-6">
+                                        <label class="form-label small fw-bold" data-i18n="temp_label">Avg Temp (°C)</label>
+                                        <input type="number" id="avg-temp" class="form-control form-control-custom" value="26">
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label small fw-bold" data-i18n="rainfall_label">Rainfall (mm)</label>
+                                        <input type="number" id="annual-rainfall" class="form-control form-control-custom" value="650">
+                                    </div>
+                                </div>
+
+                                <button type="submit" class="btn btn-emerald w-100 mt-2" data-i18n="btn_recommend">
+                                    ⚡ Generate AI Crop Plan
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Recommendation Results & Visualization -->
+                    <div class="col-lg-8 mb-4">
+                        <div id="planner-loader" class="glass-card p-5 text-center d-none">
+                            <div class="spinner-pulse mx-auto mb-3"></div>
+                            <h5 class="fw-bold">Analyzing Soil Nutrients & Market Projections...</h5>
+                            <p class="text-secondary">Computing agronomic compatibility score and revenue metrics.</p>
+                        </div>
+
+                        <div id="planner-results">
+                            <!-- Chart Canvas Card -->
+                            <div class="glass-card p-4 mb-4">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <h4 class="fw-bold fs-5 mb-0">📊 Recommended Crop Comparison</h4>
+                                    <button class="btn btn-sm btn-outline-emerald rounded-pill" id="export-pdf-btn">
+                                        <i class="fas fa-file-pdf me-1"></i> Print / Export PDF
+                                    </button>
+                                </div>
+                                <div style="height: 280px;">
+                                    <canvas id="cropSuitabilityChart"></canvas>
+                                </div>
+                            </div>
+
+                            <!-- Detailed Crop Cards Container -->
+                            <div class="row" id="recommended-crops-list">
+                                <!-- Dynamic recommendation cards injected by crop_planner.js -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 🔍 TAB 3: AI DISEASE DETECTION & SCANNER -->
+            <div class="tab-pane fade" id="tab-disease" role="tabpanel">
+                <div class="row">
+                    <!-- Photo Upload Card -->
+                    <div class="col-lg-5 mb-4">
+                        <div class="glass-card p-4">
+                            <h3 class="fw-bold fs-5 text-emerald-700 dark:text-emerald-400 mb-2" data-i18n="disease_title">Instant AI Crop Disease Diagnosis</h3>
+                            <p class="small text-secondary mb-3" data-i18n="disease_desc">Upload a crop leaf image to detect diseases, organic remedies, and chemical dosage.</p>
+
+                            <!-- Instant 1-Click Sample Scans -->
+                            <div class="mb-3">
+                                <small class="fw-bold text-secondary d-block mb-1">⚡ Try Instant Sample Scan:</small>
+                                <div class="d-flex gap-1 flex-wrap">
+                                    <button class="btn btn-xs btn-outline-danger rounded-pill py-1 px-2.5 text-xs" onclick="runSampleLeafScan('tomato')">🍅 Tomato Late Blight</button>
+                                    <button class="btn btn-xs btn-outline-warning rounded-pill py-1 px-2.5 text-xs" onclick="runSampleLeafScan('rice')">🌾 Rice Blast</button>
+                                    <button class="btn btn-xs btn-outline-success rounded-pill py-1 px-2.5 text-xs" onclick="runSampleLeafScan('potato')">🥔 Potato Early Blight</button>
+                                </div>
+                            </div>
+
+                            <input type="file" id="leaf-file-input" accept="image/*" class="d-none">
+
+                            <div class="drag-drop-zone mb-3" id="dropzone">
+                                <div id="dropzone-prompt">
+                                    <i class="fas fa-cloud-upload-alt fa-3x text-emerald-600 mb-2"></i>
+                                    <h6 class="fw-bold mb-1" data-i18n="dropzone_text">Drag & Drop leaf photo here or click to browse</h6>
+                                    <small class="text-secondary">Supports JPG, PNG, WEBP (Max 16MB)</small>
+                                </div>
+                                <img id="leaf-preview-img" class="img-fluid rounded-3 shadow-sm d-none mx-auto" style="max-height: 220px;" alt="Leaf Scan Preview">
+                            </div>
+
+                            <div class="d-flex gap-2">
+                                <button class="btn btn-outline-emerald flex-fill" id="camera-scan-btn" data-i18n="btn_camera">
+                                    📷 Open Camera Scan
+                                </button>
+                                <button class="btn btn-emerald flex-fill" id="analyze-leaf-btn" data-i18n="btn_analyze">
+                                    🔍 Analyze Leaf Health
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Diagnosis Report Card -->
+                    <div class="col-lg-7 mb-4">
+                        <div id="disease-loader" class="glass-card p-5 text-center d-none">
+                            <div class="spinner-pulse mx-auto mb-3"></div>
+                            <h5 class="fw-bold">Scanning Leaf Surface Patterns & Lesions...</h5>
+                            <p class="text-secondary">AI classification model is detecting pathological symptoms.</p>
+                        </div>
+
+                        <div id="disease-report-card" class="glass-card p-4">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <div>
+                                    <span class="badge bg-emerald-100 text-emerald-800 me-2" id="res-crop-name">Tomato</span>
+                                    <span class="badge" id="res-severity-badge">High Severity</span>
+                                </div>
+                                <span class="fw-bold text-emerald-600" id="res-confidence">94.5% AI Confidence</span>
+                            </div>
+
+                            <div class="row align-items-center mb-4">
+                                <div class="col-md-4 mb-3 mb-md-0">
+                                    <img id="res-analyzed-img" src="https://images.unsplash.com/photo-1592417817098-8f3d6eb19657?w=400&auto=format&fit=crop&q=80" onerror="this.src='https://images.unsplash.com/photo-1592417817098-8f3d6eb19657?w=400&auto=format&fit=crop&q=80'" class="img-fluid rounded-3 border shadow-sm" alt="Analyzed Leaf">
+                                </div>
+                                <div class="col-md-8">
+                                    <h4 class="fw-bold text-emerald-800 dark:text-emerald-300 mb-2" id="res-disease-name">Tomato Late Blight</h4>
+                                    <p class="small text-secondary mb-3" id="res-symptoms">Dark water-soaked spots on leaves with purplish-black lesions.</p>
+                                    
+                                    <button class="btn btn-sm btn-emerald rounded-pill" id="read-advisory-tts" data-i18n="btn_read_aloud">
+                                        🔊 Read Advisory Aloud (Voice)
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Treatment Tabs -->
+                            <div class="border rounded-3 p-3 bg-slate-50 dark:bg-slate-800/50 mb-3">
+                                <h6 class="fw-bold text-emerald-700 dark:text-emerald-400 mb-2" data-i18n="treatment_heading">Recommended Treatment Plan</h6>
+                                
+                                <div class="mb-3">
+                                    <strong class="d-block text-emerald-600 small" data-i18n="organic_tab">🌿 Organic Remedy:</strong>
+                                    <p class="small mb-0" id="res-organic">Spray Neem Oil solution (5ml/liter water) every 7 days.</p>
+                                </div>
+
+                                <div class="mb-3">
+                                    <strong class="d-block text-amber-600 small" data-i18n="chemical_tab">🧪 Chemical Spray & Dosage:</strong>
+                                    <p class="small mb-1" id="res-chemical">Spray Mancozeb 75% WP @ 2.5g/liter of water.</p>
+                                    <span class="badge bg-amber-100 text-amber-900 small" id="res-dosage-acre">Per Acre Dosage: 500g in 200 Liters water</span>
+                                </div>
+
+                                <div>
+                                    <strong class="d-block text-blue-600 small">🛡️ Preventive Measures:</strong>
+                                    <p class="small mb-0" id="res-preventive">Avoid overhead irrigation, prune lower leaves touching soil.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 📈 TAB 4: MANDI MARKET TRENDS -->
+            <div class="tab-pane fade" id="tab-market" role="tabpanel">
+                <div class="row mb-4">
+                    <div class="col-lg-8">
+                        <div class="glass-card p-4 mb-4">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                                <div>
+                                    <h3 class="fw-bold fs-5 text-emerald-700 dark:text-emerald-400 mb-1" data-i18n="market_title">Live APMC Mandi Market Trends</h3>
+                                    <p class="small text-secondary mb-0" data-i18n="market_desc">Track prices across mandis and get AI 'Sell vs Hold' advisories.</p>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <input type="text" id="market-search-input" class="form-control form-control-custom form-control-sm" placeholder="Search Crop..." data-i18n-ph="search_crop">
+                                    <select id="market-state-filter" class="form-select form-select-custom form-select-sm">
+                                        <option value="ALL" selected data-i18n="filter_state">All States</option>
+                                        <option value="Punjab">Punjab</option>
+                                        <option value="Haryana">Haryana</option>
+                                        <option value="Delhi">Delhi</option>
+                                        <option value="Uttar Pradesh">Uttar Pradesh</option>
+                                        <option value="Karnataka">Karnataka</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Live Mandi Prices Table -->
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead class="table-light dark:table-dark">
+                                        <tr>
+                                            <th>Crop / Variety</th>
+                                            <th>Mandi & State</th>
+                                            <th>Min Price</th>
+                                            <th>Max Price</th>
+                                            <th>Modal Price</th>
+                                            <th>Change %</th>
+                                            <th>AI Advisory</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="mandi-prices-tbody">
+                                        <!-- Dynamic Mandi Table Rows -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Market Analytics & Chart Sidebar -->
+                    <div class="col-lg-4">
+                        <div class="glass-card p-4 mb-4">
+                            <h5 class="fw-bold mb-3" data-i18n="trend_chart_heading">7-Day Price Trend (₹ / Qtl)</h5>
+                            <div style="height: 230px;">
+                                <canvas id="marketTrendChart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="glass-card p-4">
+                            <h5 class="fw-bold mb-3">📌 Market Summary Highlights</h5>
+                            <ul class="list-group list-group-flush bg-transparent">
+                                <li class="list-group-item bg-transparent d-flex justify-content-between align-items-center px-0">
+                                    <span class="text-secondary small">Mandis Monitored:</span>
+                                    <span class="fw-bold text-emerald-600" id="summary-mandis-count">142 Mandis</span>
+                                </li>
+                                <li class="list-group-item bg-transparent d-flex justify-content-between align-items-center px-0">
+                                    <span class="text-secondary small">Top Gainer Crop:</span>
+                                    <span class="fw-bold text-emerald-600" id="summary-top-gainer">Tomato (+4.5%)</span>
+                                </li>
+                                <li class="list-group-item bg-transparent d-flex justify-content-between align-items-center px-0">
+                                    <span class="text-secondary small">Overall Market Sentiment:</span>
+                                    <span class="fw-bold text-emerald-600" id="summary-sentiment">Bullish</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 🌤️ TAB 5: WEATHER & SMART IRRIGATION -->
+            <div class="tab-pane fade" id="tab-weather" role="tabpanel">
+                <!-- Extreme Weather Alerts Banner Box -->
+                <div id="extreme-weather-alerts"></div>
+
+                <!-- Current Weather Banner Card -->
+                <div class="glass-card p-4 mb-4">
+                    <div class="row align-items-center">
+                        <div class="col-md-6 mb-3 mb-md-0">
+                            <div class="d-flex align-items-center gap-2 mb-2">
+                                <span class="badge bg-emerald-100 text-emerald-800 px-3 py-1 rounded-pill" id="weather-location-label">Ludhiana, Punjab</span>
+                                <button class="btn btn-xs btn-outline-emerald rounded-pill py-1 px-2.5 text-xs detect-location-btn" onclick="detectUserLocation()">
+                                    <i class="fas fa-crosshairs me-1"></i> Detect Location
+                                </button>
+                            </div>
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="fs-1 text-emerald-600">
+                                    <i class="fas fa-cloud-sun"></i>
+                                </div>
+                                <div>
+                                    <h2 class="fw-bold display-5 mb-0" id="weather-temp">31.5°C</h2>
+                                    <span class="text-secondary fw-medium" id="weather-condition">Partly Cloudy</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="row g-2">
+                                <div class="col-4 text-center p-2 rounded-3 bg-slate-50 dark:bg-slate-800">
+                                    <small class="text-secondary d-block" data-i18n="humidity">Humidity</small>
+                                    <span class="fw-bold fs-6 text-blue-600" id="weather-humidity">68%</span>
+                                </div>
+                                <div class="col-4 text-center p-2 rounded-3 bg-slate-50 dark:bg-slate-800">
+                                    <small class="text-secondary d-block" data-i18n="wind">Wind</small>
+                                    <span class="fw-bold fs-6 text-slate-700 dark:text-slate-200" id="weather-wind">14 km/h</span>
+                                </div>
+                                <div class="col-4 text-center p-2 rounded-3 bg-slate-50 dark:bg-slate-800">
+                                    <small class="text-secondary d-block" data-i18n="rain_prob">Rain Prob.</small>
+                                    <span class="fw-bold fs-6 text-blue-600" id="weather-rain-prob">35%</span>
+                                </div>
+                            </div>
+                            <div class="row g-2 mt-1">
+                                <div class="col-4 text-center p-2 rounded-3 bg-slate-50 dark:bg-slate-800">
+                                    <small class="text-secondary d-block" data-i18n="uv">UV Index</small>
+                                    <span class="fw-bold fs-6 text-amber-600" id="weather-uv">6.5</span>
+                                </div>
+                                <div class="col-4 text-center p-2 rounded-3 bg-slate-50 dark:bg-slate-800">
+                                    <small class="text-secondary d-block" data-i18n="soil_moisture">Soil Moisture</small>
+                                    <span class="fw-bold fs-6 text-emerald-600" id="weather-soil-moisture">48%</span>
+                                </div>
+                                <div class="col-4 text-center p-2 rounded-3 bg-slate-50 dark:bg-slate-800">
+                                    <small class="text-secondary d-block" data-i18n="et0">ET0 Water Loss</small>
+                                    <span class="fw-bold fs-6 text-amber-600" id="weather-et0">5.2 mm</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Smart Irrigation Guidance Banner -->
+                <div id="irrigation-advice-banner" class="mb-4"></div>
+
+                <!-- 7-Day Forecast Row -->
+                <h5 class="fw-bold mb-3">📅 7-Day Agricultural Weather Forecast</h5>
+                <div class="row row-cols-2 row-cols-sm-3 row-cols-md-4 row-cols-lg-7 g-3" id="forecast-cards-row">
+                    <!-- Dynamic Forecast Cards -->
+                </div>
+            </div>
+
+            <!-- 🏛️ TAB 6: GOVT SCHEMES & FERTILIZER CALCULATOR -->
+            <div class="tab-pane fade" id="tab-schemes" role="tabpanel">
+                <div class="row">
+                    <!-- Govt Schemes Card -->
+                    <div class="col-lg-6 mb-4">
+                        <div class="glass-card p-4">
+                            <h3 class="fw-bold fs-5 text-emerald-700 dark:text-emerald-400 mb-3" data-i18n="schemes_title">Government Schemes & Subsidy Explorer</h3>
+
+                            <div class="accordion accordion-flush" id="schemesAccordion">
+                                <div class="accordion-item bg-transparent">
+                                    <h2 class="accordion-header">
+                                        <button class="accordion-button collapsed bg-transparent fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#scheme1">
+                                            🌾 PM-KISAN Samman Nidhi Yojana (₹6,000/year)
+                                        </button>
+                                    </h2>
+                                    <div id="scheme1" class="accordion-collapse collapse" data-bs-parent="#schemesAccordion">
+                                        <div class="accordion-body small text-secondary">
+                                            Financial support of ₹6,000 per year in 3 equal installments directly into bank accounts of small and marginal farmers. <a href="https://pmkisan.gov.in" target="_blank" class="text-emerald-600 fw-bold">Official Portal →</a>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="accordion-item bg-transparent">
+                                    <h2 class="accordion-header">
+                                        <button class="accordion-button collapsed bg-transparent fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#scheme2">
+                                            🛡️ PM Fasal Bima Yojana (Crop Insurance)
+                                        </button>
+                                    </h2>
+                                    <div id="scheme2" class="accordion-collapse collapse" data-bs-parent="#schemesAccordion">
+                                        <div class="accordion-body small text-secondary">
+                                            Comprehensive risk coverage for crops from pre-sowing to post-harvest against non-preventable natural risks at very low premium rates (1.5% - 2%).
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="accordion-item bg-transparent">
+                                    <h2 class="accordion-header">
+                                        <button class="accordion-button collapsed bg-transparent fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#scheme3">
+                                            💧 Per Drop More Crop (Micro-Irrigation Subsidy)
+                                        </button>
+                                    </h2>
+                                    <div id="scheme3" class="accordion-collapse collapse" data-bs-parent="#schemesAccordion">
+                                        <div class="accordion-body small text-secondary">
+                                            Up to 55% - 80% government subsidy for installing Drip & Sprinkler irrigation systems for small/marginal farmers.
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Fertilizer Calculator Card -->
+                    <div class="col-lg-6 mb-4">
+                        <div class="glass-card p-4">
+                            <h3 class="fw-bold fs-5 text-emerald-700 dark:text-emerald-400 mb-2">⚡ N-P-K Fertilizer Requirement Calculator</h3>
+                            <p class="small text-secondary mb-3">Calculate exact bags of Urea, DAP, and MOP for your farm area.</p>
+
+                            <div class="row g-2 mb-3">
+                                <div class="col-6">
+                                    <label class="form-label small fw-bold">Select Crop</label>
+                                    <select id="calc-crop" class="form-select form-select-custom">
+                                        <option value="rice" selected>Rice / Paddy</option>
+                                        <option value="wheat">Wheat</option>
+                                        <option value="cotton">Cotton</option>
+                                        <option value="maize">Maize / Corn</option>
+                                        <option value="tomato">Tomato</option>
+                                        <option value="sugarcane">Sugarcane</option>
+                                    </select>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small fw-bold">Field Area (Acres)</label>
+                                    <input type="number" step="0.5" id="calc-acres" class="form-control form-control-custom" value="3.5" min="0.5">
+                                </div>
+                            </div>
+
+                            <button class="btn btn-emerald w-100" onclick="calculateFertilizerRequirement()">
+                                🧮 Calculate Fertilizer Bags
+                            </button>
+
+                            <div id="calc-results-box" class="mt-3 p-3 rounded-3 bg-emerald-50 dark:bg-slate-800 d-none">
+                                <h6 class="fw-bold text-emerald-800 dark:text-emerald-300 mb-2">Recommended Fertilizer Dosage:</h6>
+                                <div class="row g-2 text-center">
+                                    <div class="col-3">
+                                        <div class="p-2 border rounded bg-white dark:bg-slate-700">
+                                            <small class="d-block text-secondary text-xs">Urea</small>
+                                            <strong class="text-emerald-700 dark:text-emerald-300 text-sm" id="res-urea-bags">3 Bags</strong>
+                                        </div>
+                                    </div>
+                                    <div class="col-3">
+                                        <div class="p-2 border rounded bg-white dark:bg-slate-700">
+                                            <small class="text-secondary text-xs">DAP</small>
+                                            <strong class="text-emerald-700 dark:text-emerald-300 text-sm" id="res-dap-bags">2 Bags</strong>
+                                        </div>
+                                    </div>
+                                    <div class="col-3">
+                                        <div class="p-2 border rounded bg-white dark:bg-slate-700">
+                                            <small class="text-secondary text-xs">MOP</small>
+                                            <strong class="text-emerald-700 dark:text-emerald-300 text-sm" id="res-mop-bags">1 Bag</strong>
+                                        </div>
+                                    </div>
+                                    <div class="col-3">
+                                        <div class="p-2 border rounded bg-white dark:bg-slate-700">
+                                            <small class="text-secondary text-xs">Zinc</small>
+                                            <strong class="text-slate-700 dark:text-slate-200 text-sm" id="res-zinc-kg">10 kg</strong>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="mt-2 text-end">
+                                    <small class="text-secondary text-xs">Recommended Spray Water Volume: <strong id="res-water-vol">200 Liters</strong></small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-card p-4 mt-3">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <h4 class="fw-bold text-emerald-800 dark:text-emerald-300 fs-5 mb-0">🏛️ Smart Government Scheme Eligibility Matcher</h4>
+                            <small class="text-secondary">Central & State Subsidies matched for your landholding</small>
+                        </div>
+                        <div class="text-end">
+                            <span class="badge bg-emerald-600 text-white px-3 py-1.5 rounded-pill text-xs fw-bold" id="scheme-total-count">5 Schemes Matched</span>
+                            <small class="d-block text-emerald-700 dark:text-emerald-400 fw-bold mt-1" id="scheme-total-impact">Total Benefit: ₹1,71,500</small>
+                        </div>
+                    </div>
+                    <div id="government-schemes-list">
+                        <!-- Injected by advanced_modules.js -->
+                    </div>
+                </div>
+            </div>
+
+
+
+            <!-- 🔄 TAB: 3-YEAR CROP ROTATION & SOIL HEALER -->
+            <div class="tab-pane fade" id="tab-rotation" role="tabpanel">
+                <div class="glass-card p-4 mb-4">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                        <div>
+                            <span class="badge bg-emerald-900 text-emerald-300 px-3 py-1 rounded-pill text-xs fw-bold mb-1">
+                                <i class="fas fa-recycle me-1 text-emerald-400"></i> Workable Soil N-P-K Healer
+                            </span>
+                            <h3 class="fw-extrabold text-slate-800 dark:text-slate-100 fs-4 mb-0">🔄 Workable 3-Year Soil Health & Multi-Crop Rotation Matrix</h3>
+                        </div>
+                    </div>
+
+                    <!-- Interactive Inputs for 3-Year Crop Rotation -->
+                    <div class="p-4 rounded-3 bg-emerald-50 dark:bg-slate-800 border border-emerald-200 dark:border-slate-700 mb-4">
+                        <h5 class="fw-bold text-emerald-800 dark:text-emerald-300 fs-6 mb-3">⚙️ Custom Farm Parameters for Rotation Matrix</h5>
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label small fw-bold">Primary Cash Crop</label>
+                                <select id="rotation-crop-select" class="form-select form-select-custom">
+                                    <option value="Cotton" selected>Cotton (कपास)</option>
+                                    <option value="Rice / Paddy">Rice / Paddy (धान)</option>
+                                    <option value="Wheat">Wheat (गेहूं)</option>
+                                    <option value="Maize">Maize (मक्का)</option>
+                                    <option value="Tomato">Tomato / Vegetables</option>
+                                    <option value="Chili">Chili / Mirchi</option>
+                                    <option value="Groundnut">Groundnut (मूंगफली)</option>
+                                    <option value="Sugarcane">Sugarcane (गन्ना)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2 col-6">
+                                <label class="form-label small fw-bold">Soil N (kg/ha)</label>
+                                <input type="number" id="rotation-n-input" class="form-control form-control-custom" value="90" min="10" max="250">
+                            </div>
+                            <div class="col-md-2 col-6">
+                                <label class="form-label small fw-bold">Soil P (kg/ha)</label>
+                                <input type="number" id="rotation-p-input" class="form-control form-control-custom" value="45" min="10" max="150">
+                            </div>
+                            <div class="col-md-2 col-6">
+                                <label class="form-label small fw-bold">Soil K (kg/ha)</label>
+                                <input type="number" id="rotation-k-input" class="form-control form-control-custom" value="45" min="10" max="150">
+                            </div>
+                            <div class="col-md-2 col-6">
+                                <label class="form-label small fw-bold">Land (Acres)</label>
+                                <input type="number" step="0.5" id="rotation-acres-input" class="form-control form-control-custom" value="3.5" min="0.5">
+                            </div>
+                        </div>
+
+                        <button class="btn btn-emerald w-100 fw-bold shadow-sm" onclick="loadCropRotationPlan()">
+                            ✨ Generate Workable 3-Year Soil-Healer Plan
+                        </button>
+                    </div>
+
+                    <!-- 3-Year Profit & Nitrogen Savings Banner -->
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-4">
+                            <div class="p-3 rounded-3 bg-emerald-50 dark:bg-slate-800 border border-emerald-200 text-center">
+                                <small class="text-secondary text-xs d-block">3-Year Cumulative Net Revenue</small>
+                                <strong class="fs-4 fw-extrabold text-emerald-700 dark:text-emerald-300" id="rot-total-rev">₹5,11,000</strong>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="p-3 rounded-3 bg-blue-50 dark:bg-slate-800 border border-blue-200 text-center">
+                                <small class="text-secondary text-xs d-block">Leguminous Nitrogen Fixed</small>
+                                <strong class="fs-4 fw-extrabold text-blue-700 dark:text-blue-300" id="rot-n-saved">65 kg / Acre</strong>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="p-3 rounded-3 bg-amber-50 dark:bg-slate-800 border border-amber-200 text-center">
+                                <small class="text-secondary text-xs d-block">Urea Fertilizer Money Saved</small>
+                                <strong class="fs-4 fw-extrabold text-amber-700 dark:text-amber-300" id="rot-urea-saved">₹4,095</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row" id="rotation-timeline-container">
+                        <!-- Injected by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- 🤖 TAB 7: KISAN SATHI AI CHATBOT -->
+            <div class="tab-pane fade" id="tab-chatbot" role="tabpanel">
+                <div class="row justify-content-center">
+                    <div class="col-lg-10">
+                        <div class="glass-card p-4 shadow-sm">
+                            <!-- Chat Header with Controls -->
+                            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-3 border-bottom gap-2">
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="rounded-circle bg-emerald-600 text-white p-3 shadow-sm">
+                                        <i class="fas fa-robot fa-2x"></i>
+                                    </div>
+                                    <div>
+                                        <h4 class="fw-bold mb-0 text-emerald-800 dark:text-emerald-300" data-i18n="chat_title">Kisan Sathi (కిసాన్ సాథీ / கிசான் சாதி) Voice AI</h4>
+                                        <small class="text-secondary" data-i18n="chat_desc">Ask any farming question in Telugu (తెలుగు), Tamil (தமிழ்), Hindi, or English via voice or text.</small>
+                                    </div>
+                                </div>
+
+                                <div class="d-flex align-items-center gap-2 flex-wrap">
+                                    <!-- Voice & Chat Language Selector -->
+                                    <div class="d-flex align-items-center gap-1 bg-emerald-50 dark:bg-slate-800 px-2.5 py-1 rounded-pill border border-emerald-200">
+                                        <i class="fas fa-language text-emerald-600"></i>
+                                        <select id="chat-lang-select" class="form-select form-select-sm border-0 bg-transparent text-emerald-800 dark:text-emerald-300 fw-bold py-0 ps-1 pe-4 text-xs cursor-pointer" title="Select Chatbot Response & Voice Speech Recognition Language">
+                                            <option value="en">🇬🇧 Voice: English</option>
+                                            <option value="te">🇮🇳 Voice: తెలుగు (Telugu)</option>
+                                            <option value="ta">🇮🇳 Voice: தமிழ் (Tamil)</option>
+                                            <option value="hi">🇮🇳 Voice: हिंदी (Hindi)</option>
+                                            <option value="ka">🇮🇳 Voice: ಕನ್ನಡ (Kannada)</option>
+                                        </select>
+                                    </div>
+
+                                    <!-- Mic status badge -->
+                                    <span id="voice-status-text" class="badge bg-red-500 text-white px-3 py-2 rounded-pill d-none animate-pulse">
+                                        <i class="fas fa-microphone me-1"></i> Listening... Speak now!
+                                    </span>
+
+                                    <!-- Auto-speak hands free switch -->
+                                    <div class="form-check form-switch bg-emerald-50 dark:bg-slate-800 px-3 py-1.5 rounded-pill border border-emerald-200 d-flex align-items-center gap-2">
+                                        <input class="form-check-input ms-0 cursor-pointer" type="checkbox" id="auto-speak-toggle" checked>
+                                        <label class="form-check-input-label text-xs fw-bold text-emerald-700 dark:text-emerald-300 cursor-pointer mb-0" for="auto-speak-toggle">
+                                            🔊 Auto-Read Voice
+                                        </label>
+                                    </div>
+
+                                    <!-- Stop Audio Button -->
+                                    <button id="stop-tts-btn" class="btn btn-sm btn-outline-danger rounded-pill px-3 py-1 d-none" title="Stop Voice Audio">
+                                        <i class="fas fa-volume-mute me-1"></i> Stop Audio
+                                    </button>
+
+                                    <!-- Clear Chat Button -->
+                                    <button id="clear-chat-btn" class="btn btn-sm btn-outline-secondary rounded-pill px-2.5 py-1" title="Clear Chat History">
+                                        <i class="fas fa-trash-alt me-1"></i> Clear
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Live Soundwave Visualizer while listening -->
+                            <div id="mic-wave-box" class="d-none alert alert-danger border-0 py-2 px-3 mb-3 rounded-3 align-items-center justify-content-between">
+                                <div class="d-flex align-items-center gap-2">
+                                    <i class="fas fa-wave-square fa-spin text-red-600 fs-5"></i>
+                                    <span class="small fw-bold text-red-700">Listening to your voice input... speak clearly into your mic</span>
+                                </div>
+                                <button class="btn btn-sm btn-danger rounded-pill px-3 py-0.5 text-xs" onclick="stopListening()">Done / Cancel</button>
+                            </div>
+
+                            <!-- Quick Suggestion Chips (Multilingual Telugu, Tamil, English) -->
+                            <div class="d-flex gap-2 overflow-x-auto pb-2 mb-3">
+                                <button class="btn btn-sm btn-outline-emerald rounded-pill flex-shrink-0" onclick="sendQuickPrompt('వరి పంటలో అగ్గి తెగులు నివారణ ఎలా?')">🇮🇳 వరి అగ్గి తెగులు (Telugu)</button>
+                                <button class="btn btn-sm btn-outline-emerald rounded-pill flex-shrink-0" onclick="sendQuickPrompt('நெல் பயிர் நோய் பாதுகாப்பு வழிமுறைகள்')">🇮🇳 நெல் நோய் பாதுகாப்பு (Tamil)</button>
+                                <button class="btn btn-sm btn-outline-emerald rounded-pill flex-shrink-0" onclick="sendQuickPrompt('మిరప పంటలో తామర పురుగు నివారణ మందులు')">🌶️ మిరప తామర పురుగులు (Telugu)</button>
+                                <button class="btn btn-sm btn-outline-emerald rounded-pill flex-shrink-0" onclick="sendQuickPrompt('தக்காளி பயிர் சொட்டு நீர் பாசனம் ஆலோசனை')">🍅 தக்காளி பாசனம் (Tamil)</button>
+                                <button class="btn btn-sm btn-outline-emerald rounded-pill flex-shrink-0" onclick="sendQuickPrompt('పత్తిలో గులాబీ రంగు పురుగు నివారణ')">☁️ పత్తి పురుగు (Telugu)</button>
+                                <button class="btn btn-sm btn-outline-emerald rounded-pill flex-shrink-0" onclick="sendQuickPrompt('PM-KISAN status check guide')">🌾 PM-KISAN Status</button>
+                                <button class="btn btn-sm btn-outline-emerald rounded-pill flex-shrink-0" onclick="sendQuickPrompt('How to prepare Jeevamrutha bio fertilizer?')">🌿 Organic Jeevamrutha</button>
+                            </div>
+
+                            <!-- Chat Messages Scroll Box -->
+                            <div class="chat-box rounded-3 border bg-slate-50 dark:bg-slate-900/50 mb-3 p-3" id="chat-messages-box" style="height: 420px; overflow-y: auto;">
+                                <div class="chat-bubble chat-bubble-ai me-auto shadow-sm mb-3">
+                                    <div class="d-flex align-items-center mb-1">
+                                        <i class="fas fa-robot text-emerald-600 me-2"></i>
+                                        <strong class="small">Kisan Sathi</strong>
+                                        <span class="badge bg-emerald-100 text-emerald-800 text-xs ms-2">Agronomist AI</span>
+                                    </div>
+                                    <div>Namaste! నమస్కారం! வணக்கம்! 🙏 I am your 24/7 Kisan Sathi AI agronomist. How can I assist you with your crops, soil health, pest control, or APMC mandi prices today?</div>
+                                </div>
+                            </div>
+
+                            <!-- Input Form with Voice Button -->
+                            <form id="chat-input-form">
+                                <div class="input-group">
+                                    <button class="btn btn-outline-emerald px-3 d-flex align-items-center gap-1" type="button" id="mic-voice-btn" title="Click to speak via voice microphone">
+                                        <i class="fas fa-microphone fa-lg text-emerald-600"></i>
+                                        <span class="d-none d-sm-inline small fw-semibold">Speak</span>
+                                    </button>
+                                    <input type="text" id="chat-input" class="form-control form-control-custom" placeholder="Ask your question in Telugu, Tamil, Hindi or English..." data-i18n-ph="chat_placeholder" required>
+                                    <button type="submit" class="btn btn-emerald px-4 fw-semibold">
+                                        <i class="fas fa-paper-plane me-1"></i> Send
+                                    </button>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center mt-2 px-1">
+                                    <small class="text-secondary text-xs"><i class="fas fa-info-circle me-1"></i> Click 🎤 <strong>Speak</strong> for voice input or 🔊 <strong>Listen Voice</strong> on any reply to hear audio.</small>
+                                    <small id="chat-history-status" class="text-secondary text-xs"></small>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer-custom py-3 mt-5">
+        <div class="container text-center">
+            <p class="small text-secondary mb-0" data-i18n="footer_text">🌱 Smart Crop Advisory System • Powered by MySQL, Flask & Multilingual Kisan Sathi AI.</p>
+        </div>
+    </footer>
+
+    <!-- 🔐 USER AUTHENTICATION & GOOGLE LOGIN MODAL -->
+    <div class="modal fade" id="authModal" tabindex="-1" aria-labelledby="authModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content glass-card border-0 shadow-lg">
+                <div class="modal-header border-bottom-0 pb-0">
+                    <ul class="nav nav-tabs border-bottom-0 w-100 justify-content-center" id="authTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active fw-bold" id="login-tab-btn" data-bs-toggle="tab" data-bs-target="#login-tab-pane" type="button" role="tab">🔑 Sign In</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link fw-bold" id="register-tab-btn" data-bs-toggle="tab" data-bs-target="#register-tab-pane" type="button" role="tab">📝 Register</button>
+                        </li>
+                    </ul>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="tab-content" id="authTabContent">
+                        
+                        <!-- LOGIN TAB -->
+                        <div class="tab-pane fade show active" id="login-tab-pane" role="tabpanel">
+                            <!-- Continue with Google Button -->
+                            <button class="btn btn-light border w-100 mb-3 py-2 fw-semibold d-flex align-items-center justify-content-center gap-2 shadow-sm rounded-pill hover:bg-slate-100" onclick="openGoogleAccountModal()">
+                                <svg width="18" height="18" viewBox="0 0 24 24">
+                                    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                                    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                                    <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+                                    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+                                </svg>
+                                <span>Continue with Google</span>
+                            </button>
+
+                            <div class="d-flex align-items-center my-3">
+                                <hr class="flex-fill">
+                                <span class="px-2 text-secondary text-xs">OR LOGIN WITH USER ID</span>
+                                <hr class="flex-fill">
+                            </div>
+
+                            <form id="login-form">
+                                <div class="mb-3">
+                                    <label class="form-label small fw-bold">User ID / Email</label>
+                                    <input type="text" id="login-user-id" class="form-control form-control-custom" placeholder="e.g. farmer123 or user@gmail.com" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label small fw-bold">Password</label>
+                                    <input type="password" id="login-password" class="form-control form-control-custom" placeholder="Enter your password" required>
+                                </div>
+                                <button type="submit" class="btn btn-emerald w-100 py-2 rounded-pill fw-bold">
+                                    🔑 Sign In
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- REGISTER TAB -->
+                        <div class="tab-pane fade" id="register-tab-pane" role="tabpanel">
+                            <!-- Continue with Google Button -->
+                            <button class="btn btn-light border w-100 mb-3 py-2 fw-semibold d-flex align-items-center justify-content-center gap-2 shadow-sm rounded-pill hover:bg-slate-100" onclick="openGoogleAccountModal()">
+                                <svg width="18" height="18" viewBox="0 0 24 24">
+                                    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                                    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                                    <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+                                    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+                                </svg>
+                                <span>Continue with Google</span>
+                            </button>
+
+                            <div class="d-flex align-items-center my-3">
+                                <hr class="flex-fill">
+                                <span class="px-2 text-secondary text-xs">OR REGISTER NEW ACCOUNT</span>
+                                <hr class="flex-fill">
+                            </div>
+
+                            <form id="register-form">
+                                <div class="row g-2 mb-2">
+                                    <div class="col-md-6 mb-2">
+                                        <label class="form-label small fw-bold">Full Name *</label>
+                                        <input type="text" id="reg-full-name" class="form-control form-control-custom" placeholder="e.g. Ramesh Reddy" required>
+                                    </div>
+                                    <div class="col-md-6 mb-2">
+                                        <label class="form-label small fw-bold">Phone Number *</label>
+                                        <input type="tel" id="reg-phone" class="form-control form-control-custom" placeholder="e.g. 9876543210" required>
+                                    </div>
+                                </div>
+
+                                <div class="row g-2 mb-2">
+                                    <div class="col-md-6 mb-2">
+                                        <label class="form-label small fw-bold">Email Address</label>
+                                        <input type="email" id="reg-email" class="form-control form-control-custom" placeholder="e.g. ramesh@gmail.com">
+                                    </div>
+                                    <div class="col-md-6 mb-2">
+                                        <label class="form-label small fw-bold">Password *</label>
+                                        <input type="password" id="reg-password" class="form-control form-control-custom" placeholder="Create a password" required>
+                                    </div>
+                                </div>
+
+                                <div class="row g-2 mb-2">
+                                    <div class="col-md-6 mb-2">
+                                        <label class="form-label small fw-bold">State</label>
+                                        <input type="text" id="reg-state" class="form-control form-control-custom" placeholder="e.g. Andhra Pradesh">
+                                    </div>
+                                    <div class="col-md-6 mb-2">
+                                        <label class="form-label small fw-bold">District</label>
+                                        <input type="text" id="reg-district" class="form-control form-control-custom" placeholder="e.g. Guntur / Warangal">
+                                    </div>
+                                </div>
+
+                                <div class="row g-2 mb-2">
+                                    <div class="col-md-4 mb-2">
+                                        <label class="form-label small fw-bold">Land (Acres)</label>
+                                        <input type="number" id="reg-land-acres" class="form-control form-control-custom" placeholder="3.5" step="0.5" min="0.5" value="3.5">
+                                    </div>
+                                    <div class="col-md-4 mb-2">
+                                        <label class="form-label small fw-bold">Primary Crop</label>
+                                        <select id="reg-main-crop" class="form-select form-control-custom">
+                                            <option value="Rice / Paddy" selected>Rice / Paddy</option>
+                                            <option value="Cotton">Cotton</option>
+                                            <option value="Chili / Mirchi">Chili / Mirchi</option>
+                                            <option value="Tomato">Tomato</option>
+                                            <option value="Wheat">Wheat</option>
+                                            <option value="Sugarcane">Sugarcane</option>
+                                            <option value="Maize / Corn">Maize / Corn</option>
+                                            <option value="Groundnut">Groundnut</option>
+                                            <option value="Onion">Onion</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4 mb-2">
+                                        <label class="form-label small fw-bold">Language</label>
+                                        <select id="reg-pref-lang" class="form-select form-control-custom">
+                                            <option value="te">Telugu (తెలుగు)</option>
+                                            <option value="ta">Tamil (தமிழ்)</option>
+                                            <option value="hi">Hindi (हिंदी)</option>
+                                            <option value="ka">Kannada (ಕನ್ನಡ)</option>
+                                            <option value="en" selected>English</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <button type="submit" class="btn btn-emerald w-100 py-2 rounded-pill fw-bold mt-2">
+                                    ✨ Register Account & Save Credentials
+                                </button>
+                            </form>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 🌐 GOOGLE ACCOUNT SELECTOR MODAL -->
+    <div class="modal fade" id="googleAccountModal" tabindex="-1" aria-labelledby="googleAccountModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" style="max-width: 460px;">
+            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden" style="background: #ffffff;">
+                <div class="modal-header border-bottom-0 pt-4 px-4 pb-1 text-center d-flex flex-column align-items-center position-relative">
+                    <button type="button" class="btn-close position-absolute top-0 end-0 m-3" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <svg width="36" height="36" viewBox="0 0 24 24" class="mb-2">
+                        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+                        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+                    </svg>
+                    <h5 class="modal-title fw-bold text-dark mb-1" id="googleAccountModalLabel">Sign in with Google</h5>
+                    <p class="text-muted small mb-0">Select an existing account or enter any email address from your laptop</p>
+                </div>
+
+                <div class="modal-body px-4 py-3">
+                    <!-- Upfront Enter Any Google Account Section -->
+                    <div class="card bg-emerald-50 dark:bg-slate-800 border-emerald-200 p-3 rounded-3 mb-3 shadow-sm">
+                        <small class="fw-bold text-emerald-800 dark:text-emerald-300 d-block mb-1.5 text-xs">
+                            ✉️ Enter any Google / Gmail account from your system:
+                        </small>
+                        <div class="mb-2">
+                            <input type="email" id="custom-google-email" class="form-control form-control-sm border-emerald-300" placeholder="e.g. your.email@gmail.com" required>
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-7">
+                                <input type="text" id="custom-google-name" class="form-control form-control-sm" placeholder="Your Name (Optional)">
+                            </div>
+                            <div class="col-5">
+                                <button type="button" class="btn btn-outline-secondary btn-sm w-100 fw-semibold text-xs" onclick="promptGoogleEmail()">
+                                    ✍️ Type Email
+                                </button>
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-emerald btn-sm w-100 rounded-pill fw-bold" onclick="submitCustomGoogleAccount()">
+                            ⚡ Continue with Google Account
+                        </button>
+                    </div>
+
+                    <!-- Laptop Saved & Demo Accounts Header -->
+                    <div class="d-flex justify-content-between align-items-center mb-1 px-1">
+                        <small class="fw-bold text-secondary text-xs">💻 Accounts on this Device / Demo:</small>
+                        <small class="text-xs text-emerald-600 cursor-pointer" onclick="promptGoogleEmail()">+ Add Email</small>
+                    </div>
+
+                    <!-- Dynamic Accounts List Container -->
+                    <div class="list-group list-group-flush border-top border-bottom my-1 overflow-y-auto" id="google-accounts-list-container" style="max-height: 180px;">
+                        <!-- Dynamic accounts injected by main.js -->
+                    </div>
+                </div>
+
+                <div class="modal-footer border-top-0 pt-0 pb-3 px-4 justify-content-center">
+                    <p class="text-xs text-muted mb-0 text-center">To continue, Google shares your name and email address securely with KrishiSuvidha AI.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 📋 ACCOUNT CREDENTIALS & DEMO USERS MODAL -->
+    <div class="modal fade" id="credentialsModal" tabindex="-1" aria-labelledby="credentialsModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content glass-card border-0 shadow-lg">
+                <div class="modal-header border-bottom pb-3">
+                    <h5 class="modal-title fw-bold text-emerald-800 dark:text-emerald-300 d-flex align-items-center gap-2" id="credentialsModalLabel">
+                        <i class="fas fa-id-card text-emerald-600"></i> Account Credentials & Registered User Profiles
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <!-- Current User Status Card -->
+                    <div class="card border-emerald-200 bg-emerald-50 dark:bg-slate-800 mb-4 rounded-3 shadow-sm">
+                        <div class="card-body">
+                            <h6 class="fw-bold text-emerald-800 dark:text-emerald-200 mb-3 border-bottom pb-2">
+                                🔑 Active Authenticated Account Details
+                            </h6>
+                            <div id="active-credentials-content">
+                                <div class="text-secondary small">Checking account details...</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Available Demo Test Accounts Card -->
+                    <div class="card border rounded-3 shadow-sm">
+                        <div class="card-header bg-slate-100 dark:bg-slate-700 py-2.5">
+                            <h6 class="fw-bold mb-0 text-slate-800 dark:text-slate-200 text-sm">
+                                🧪 Registered Demo Accounts & Test Credentials
+                            </h6>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-hover mb-0 align-middle text-sm">
+                                    <thead class="table-light text-xs text-uppercase">
+                                        <tr>
+                                            <th>Farmer / User</th>
+                                            <th>User ID / Username</th>
+                                            <th>Email</th>
+                                            <th>Demo Password</th>
+                                            <th class="text-end">Quick Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="demo-credentials-list">
+                                        <!-- Injected by main.js -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-top-0 pt-0">
+                    <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap 5 JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- App JS Modules -->
+    <script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/chatbot.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/crop_planner.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/disease_scanner.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/market_trends.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/weather.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/advanced_modules.js') }}"></script>
+</body>
+</html>

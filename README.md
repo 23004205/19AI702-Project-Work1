@@ -189,7 +189,7 @@ The application integrates multiple agricultural support modules into a single p
 
 **Application Type:** AI-Based Web Application
 
-**Developer:** Kushali P G
+**Developer:** Kushali P G, Singamala Venkata Sai Kumar Reddy, Timmapuram Yogeeswar
 
 **Institution:** Saveetha Engineering College
 
